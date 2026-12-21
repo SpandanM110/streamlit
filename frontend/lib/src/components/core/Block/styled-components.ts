@@ -151,6 +151,24 @@ export const StyledSpace = styled.div({
   height: "100%",
 })
 
+function getStretchMinHeight(
+  elementType: string,
+  theme: EmotionTheme
+): React.CSSProperties["minHeight"] {
+  if (elementType === "dataframe") {
+    return theme.sizes.minStretchDataframeHeight
+  }
+  if (
+    elementType === "deckGlJsonChart" ||
+    elementType === "vegaLiteChart" ||
+    elementType === "plotlyChart" ||
+    elementType === "echartsChart"
+  ) {
+    return theme.sizes.minStretchChartHeight
+  }
+  return theme.sizes.minElementHeight
+}
+
 /**
  * A retained element stays mounted but leaves the layout unless hiding it
  * would drop focus the user is actively using. Hiding a focused control blurs
@@ -197,7 +215,16 @@ export const StyledElementContainer = styled.div<StyledElementContainerProps>(
     width,
     height,
     alignSelf,
-    minHeight,
+    // Size containment reduces `min-height: auto` to 0, so a vertical stretch
+    // element in a definite-height container (including a `grid.cell()` that
+    // overrides `minHeight` to 0) would collapse to 0px when siblings fill the
+    // container. Keep element-specific floors so the parent scrolls instead.
+    minHeight:
+      minHeight !== undefined && minHeight !== 0
+        ? minHeight
+        : contain === "size"
+          ? getStretchMinHeight(elementType, theme)
+          : minHeight,
     maxHeight,
     ...(contain !== undefined ? { contain } : {}),
     textAlign,

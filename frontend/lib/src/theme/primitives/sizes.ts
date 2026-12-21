@@ -81,6 +81,8 @@ export const sizes = {
   appDefaultBottomPadding: "3.5rem",
   defaultMapHeight: "31.25rem",
   defaultChartHeight: "21.875rem",
+  minStretchChartHeight: "6.25rem",
+  minStretchDataframeHeight: "8.875rem",
   defaultChartWidth: "25rem",
   // The minimum width of the menu (used for the dataframe column menu)
   minMenuWidth: "8rem",

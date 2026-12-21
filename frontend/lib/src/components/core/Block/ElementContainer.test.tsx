@@ -337,15 +337,18 @@ describe("ElementContainer", () => {
       hasDefiniteHeight: true,
     }
 
-    const stretchNode = (widthConfig: {
-      useStretch?: boolean
-      useContent?: boolean
-    }): ElementNode =>
+    const stretchNode = (
+      widthConfig: {
+        useStretch?: boolean
+        useContent?: boolean
+      },
+      elementType = "code"
+    ): ElementNode =>
       ({
-        ...createMockElementNode("code"),
+        ...createMockElementNode(elementType),
         element: {
-          type: "code",
-          code: {},
+          type: elementType,
+          [elementType]: {},
           heightConfig: { useStretch: true },
           widthConfig,
         },
@@ -366,6 +369,103 @@ describe("ElementContainer", () => {
 
       expect(screen.getByTestId("stElementContainer")).toHaveStyle({
         contain: "size",
+        minHeight: "2.5rem",
+      })
+    })
+
+    it.each([
+      ["deckGlJsonChart", "6.25rem"],
+      ["vegaLiteChart", "6.25rem"],
+      ["plotlyChart", "6.25rem"],
+      ["echartsChart", "6.25rem"],
+    ])(
+      "keeps a readable stretch floor for %s",
+      (elementType, expectedMinHeight) => {
+        render(
+          <FlexContext.Provider value={definiteHeightContext}>
+            <ElementContainer
+              node={stretchNode({ useStretch: true }, elementType)}
+              config={ElementContainerConfig.DEFAULT}
+              isStale={false}
+            >
+              <div>Content</div>
+            </ElementContainer>
+          </FlexContext.Provider>
+        )
+
+        expect(screen.getByTestId("stElementContainer")).toHaveStyle({
+          contain: "size",
+          minHeight: expectedMinHeight,
+        })
+      }
+    )
+
+    it("keeps the dataframe stretch minimum at the outer container", () => {
+      render(
+        <FlexContext.Provider value={definiteHeightContext}>
+          <ElementContainer
+            node={stretchNode({ useStretch: true }, "dataframe")}
+            config={ElementContainerConfig.DEFAULT}
+            isStale={false}
+          >
+            <div>Content</div>
+          </ElementContainer>
+        </FlexContext.Provider>
+      )
+
+      expect(screen.getByTestId("stElementContainer")).toHaveStyle({
+        contain: "size",
+        minHeight: "8.875rem",
+      })
+    })
+
+    it("keeps the min-height floor when verticalStretchGrows sets minHeight to 0", () => {
+      render(
+        <FlexContext.Provider
+          value={{ ...definiteHeightContext, verticalStretchGrows: true }}
+        >
+          <ElementContainer
+            node={stretchNode({ useStretch: true })}
+            config={ElementContainerConfig.DEFAULT}
+            isStale={false}
+          >
+            <div>Content</div>
+          </ElementContainer>
+        </FlexContext.Provider>
+      )
+
+      expect(screen.getByTestId("stElementContainer")).toHaveStyle({
+        contain: "size",
+        flex: "1 1 0%",
+        minHeight: "2.5rem",
+      })
+    })
+
+    it("does not apply the stretch min-height floor to space elements", () => {
+      const spaceNode = {
+        ...createMockElementNode("space"),
+        element: {
+          type: "space",
+          space: {},
+          heightConfig: { useStretch: true },
+          widthConfig: { useStretch: true },
+        },
+      } as unknown as ElementNode
+
+      render(
+        <FlexContext.Provider value={definiteHeightContext}>
+          <ElementContainer
+            node={spaceNode}
+            config={ElementContainerConfig.DEFAULT}
+            isStale={false}
+          >
+            <div>Content</div>
+          </ElementContainer>
+        </FlexContext.Provider>
+      )
+
+      expect(screen.getByTestId("stElementContainer")).toHaveStyle({
+        minHeight: "0",
       })
     })
 
